@@ -69,6 +69,7 @@ private:
 
     void _forward(const mavlink_message_t& message);
     void _forwardSupport(const mavlink_message_t& message);
+    void _relayMavlinkSysid1To2(const SharedLinkInterfacePtr& linkPtr, const mavlink_message_t& message);
 
     void _updateCounters(uint8_t mavlinkChannel, const mavlink_message_t& message);
     bool _updateStatus(LinkInterface* link, const SharedLinkInterfacePtr linkPtr, uint8_t mavlinkChannel,
@@ -82,6 +83,8 @@ private:
     bool _logSuspendError = false;
     bool _logSuspendReplay = false;
     bool _vehicleWasArmed = false;
+    WeakLinkInterfacePtr _relaySourceLink;
+    WeakLinkInterfacePtr _relayTargetLink;
 
     /// Per-(channel, sysid, compid) last sequence ID. Channel-scoped so traffic on link A doesn't perturb expected
     /// sequence on link B (which has independent sequence histories from the same vehicle).

@@ -27,6 +27,9 @@
                 {
                     "setting": "mavlinkSettings.forwardMavlinkHostName",
                     "enableWhen": "QGroundControl.settingsManager.mavlinkSettings.forwardMavlink.rawValue"
+                },
+                {
+                    "setting": "mavlinkSettings.relayMavlinkSysid1To2"
                 }
             ]
         },

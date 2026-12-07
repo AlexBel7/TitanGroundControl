@@ -58,6 +58,15 @@
             "keywords": "forward,host,mavlink forward"
         },
         {
+            "name": "relayMavlinkSysid1To2",
+            "shortDesc": "Relay all MAVLink messages from vehicle SYSID 1 to the link carrying vehicle SYSID 2.",
+            "longDesc": "Experimental. Enable only for ground testing first. MAVLink SETUP_SIGNING messages are excluded. This may increase traffic on the SYSID 2 radio link.",
+            "type": "bool",
+            "default": false,
+            "label": "Experimental: relay all MAVLink from SYSID 1 to SYSID 2",
+            "keywords": "mavlink relay sysid 1 2 follow"
+        },
+        {
             "name": "forwardMavlinkAPMSupportHostName",
             "shortDesc": "Ardupilot Support Host name",
             "longDesc": "Ardupilot Support server to forward mavlink to. i.e: support.ardupilot.org:xxxx",

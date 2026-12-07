@@ -125,6 +125,9 @@ void MAVLinkProtocol::receiveBytes(LinkInterface* link, const QByteArray& data)
             continue;
         }
 
+        // Relay before the MAVLink 1 policy filter below: the relay must support both v1 and v2.
+        _relayMavlinkSysid1To2(linkPtr, message);
+
         if (message.msgid == MAVLINK_MSG_ID_RADIO_STATUS) {
             link->reportRadioStatusReceived();
         }
@@ -223,6 +226,51 @@ void MAVLinkProtocol::_forwardSupport(const mavlink_message_t& message)
 
     const QByteArray bytes = MAVLinkSigning::serializeUnsignedCopy(message);
     (void)forwardingSupportLink->writeBytesThreadSafe(bytes.constData(), bytes.size());
+}
+
+void MAVLinkProtocol::_relayMavlinkSysid1To2(const SharedLinkInterfacePtr& linkPtr,
+                                             const mavlink_message_t& message)
+{
+    constexpr uint8_t kSourceSysId = 1;
+    constexpr uint8_t kTargetSysId = 2;
+
+    // Learn the physical links from vehicle heartbeats. Do not let an echoed
+    // SYSID 1 packet on the SYSID 2 link replace the source link.
+    if (message.msgid == MAVLINK_MSG_ID_HEARTBEAT) {
+        if (message.sysid == kSourceSysId) {
+            const SharedLinkInterfacePtr targetLink = _relayTargetLink.lock();
+            if (!targetLink || targetLink != linkPtr) {
+                _relaySourceLink = linkPtr;
+            }
+        } else if (message.sysid == kTargetSysId) {
+            const SharedLinkInterfacePtr sourceLink = _relaySourceLink.lock();
+            if (!sourceLink || sourceLink != linkPtr) {
+                _relayTargetLink = linkPtr;
+            }
+        }
+    }
+
+    if (!SettingsManager::instance()->mavlinkSettings()->relayMavlinkSysid1To2()->rawValue().toBool()) {
+        return;
+    }
+
+    // Do not relay signing setup messages; they can contain secret key material.
+    if (message.msgid == MAVLINK_MSG_ID_SETUP_SIGNING || message.sysid != kSourceSysId) {
+        return;
+    }
+
+    const SharedLinkInterfacePtr sourceLink = _relaySourceLink.lock();
+    const SharedLinkInterfacePtr targetLink = _relayTargetLink.lock();
+    if (!sourceLink || !targetLink || sourceLink == targetLink || linkPtr != sourceLink ||
+        !sourceLink->isConnected() || !targetLink->isConnected() ||
+        sourceLink->linkConfiguration()->isForwarding() || targetLink->linkConfiguration()->isForwarding()) {
+        return;
+    }
+
+    // Match QGC's existing forwarding behavior: strip a foreign MAVLink 2
+    // signature before transmitting on the destination link.
+    const QByteArray bytes = MAVLinkSigning::serializeUnsignedCopy(message);
+    (void)targetLink->writeBytesThreadSafe(bytes.constData(), bytes.size());
 }
 
 void MAVLinkProtocol::_logData(LinkInterface* link, const mavlink_message_t& message)
