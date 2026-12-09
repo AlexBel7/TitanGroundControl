@@ -30,6 +30,10 @@ Q_APPLICATION_STATIC(MAVLinkProtocol, _mavlinkProtocolInstance);
 
 MAVLinkProtocol::MAVLinkProtocol(QObject* parent) : QObject(parent), _tempLogFile(new QFile(this))
 {
+    _relayFlushTimer.setSingleShot(true);
+    _relayFlushTimer.setTimerType(Qt::PreciseTimer);
+    (void)connect(&_relayFlushTimer, &QTimer::timeout, this, &MAVLinkProtocol::_flushMavlinkRelay);
+
     qCDebug(MAVLinkProtocolLog) << this;
 }
 
@@ -254,8 +258,10 @@ void MAVLinkProtocol::_relayMavlinkSysid1To2(const SharedLinkInterfacePtr& linkP
         return;
     }
 
-    // Do not relay signing setup messages; they can contain secret key material.
-    if (message.msgid == MAVLINK_MSG_ID_SETUP_SIGNING || message.sysid != kSourceSysId) {
+    // Only the two state messages required by plane_follow.lua are eligible.
+    // A single latest-value slot per message type bounds memory and coalesces bursts.
+    if (message.sysid != kSourceSysId ||
+        (message.msgid != MAVLINK_MSG_ID_ATTITUDE && message.msgid != MAVLINK_MSG_ID_GLOBAL_POSITION_INT)) {
         return;
     }
 
@@ -267,10 +273,64 @@ void MAVLinkProtocol::_relayMavlinkSysid1To2(const SharedLinkInterfacePtr& linkP
         return;
     }
 
-    // Match QGC's existing forwarding behavior: strip a foreign MAVLink 2
-    // signature before transmitting on the destination link.
-    const QByteArray bytes = MAVLinkSigning::serializeUnsignedCopy(message);
-    (void)targetLink->writeBytesThreadSafe(bytes.constData(), bytes.size());
+    const SharedLinkInterfacePtr pendingSourceLink = _relayPendingSourceLink.lock();
+    if ((_pendingAttitudeValid || _pendingGlobalPositionIntValid) && pendingSourceLink != sourceLink) {
+        _pendingAttitudeValid = false;
+        _pendingGlobalPositionIntValid = false;
+    }
+    _relayPendingSourceLink = sourceLink;
+
+    if (message.msgid == MAVLINK_MSG_ID_ATTITUDE) {
+        _pendingAttitude = message;
+        _pendingAttitudeValid = true;
+    } else {
+        _pendingGlobalPositionInt = message;
+        _pendingGlobalPositionIntValid = true;
+    }
+
+    if (!_relayFlushTimer.isActive()) {
+        _relayFlushTimer.start(_relayFlushIntervalMs);
+    }
+}
+
+void MAVLinkProtocol::_flushMavlinkRelay()
+{
+    const auto clearPending = [this]() {
+        _pendingAttitudeValid = false;
+        _pendingGlobalPositionIntValid = false;
+        _relayPendingSourceLink.reset();
+    };
+
+    const bool relayEnabled =
+        SettingsManager::instance()->mavlinkSettings()->relayMavlinkSysid1To2()->rawValue().toBool();
+    const SharedLinkInterfacePtr sourceLink = _relaySourceLink.lock();
+    const SharedLinkInterfacePtr targetLink = _relayTargetLink.lock();
+    const SharedLinkInterfacePtr pendingSourceLink = _relayPendingSourceLink.lock();
+    if (!relayEnabled || !sourceLink || !targetLink || !pendingSourceLink || pendingSourceLink != sourceLink ||
+        sourceLink == targetLink || !sourceLink->isConnected() || !targetLink->isConnected() ||
+        sourceLink->linkConfiguration()->isForwarding() || targetLink->linkConfiguration()->isForwarding()) {
+        clearPending();
+        return;
+    }
+
+    const auto sendPending = [&targetLink](const mavlink_message_t& message) {
+        // Strip a foreign MAVLink 2 signature before sending to the destination link.
+        const QByteArray bytes = MAVLinkSigning::serializeUnsignedCopy(message);
+        (void)targetLink->writeBytesThreadSafe(bytes.constData(), bytes.size());
+    };
+
+    if (_pendingAttitudeValid) {
+        sendPending(_pendingAttitude);
+        _pendingAttitudeValid = false;
+    }
+    if (_pendingGlobalPositionIntValid) {
+        sendPending(_pendingGlobalPositionInt);
+        _pendingGlobalPositionIntValid = false;
+    }
+
+    if (!_pendingAttitudeValid && !_pendingGlobalPositionIntValid) {
+        _relayPendingSourceLink.reset();
+    }
 }
 
 void MAVLinkProtocol::_logData(LinkInterface* link, const mavlink_message_t& message)

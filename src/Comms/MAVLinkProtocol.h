@@ -5,6 +5,7 @@
 #include <QtCore/QPair>
 #include <QtCore/QSet>
 #include <QtCore/QString>
+#include <QtCore/QTimer>
 
 #include "LinkInterface.h"
 #include "MAVLinkEnums.h"
@@ -60,6 +61,7 @@ public slots:
 
 private slots:
     void _vehicleCountChanged();
+    void _flushMavlinkRelay();
 
 private:
     void _logData(LinkInterface* link, const mavlink_message_t& message);
@@ -85,6 +87,12 @@ private:
     bool _vehicleWasArmed = false;
     WeakLinkInterfacePtr _relaySourceLink;
     WeakLinkInterfacePtr _relayTargetLink;
+    WeakLinkInterfacePtr _relayPendingSourceLink;
+    QTimer _relayFlushTimer;
+    mavlink_message_t _pendingAttitude{};
+    mavlink_message_t _pendingGlobalPositionInt{};
+    bool _pendingAttitudeValid = false;
+    bool _pendingGlobalPositionIntValid = false;
 
     /// Per-(channel, sysid, compid) last sequence ID. Channel-scoped so traffic on link A doesn't perturb expected
     /// sequence on link B (which has independent sequence histories from the same vehicle).
@@ -99,6 +107,7 @@ private:
 
     static constexpr const char* _tempLogFileTemplate = "FlightDataXXXXXX";
     static constexpr const char* _logFileExtension = "mavlink";
+    static constexpr int _relayFlushIntervalMs = 200;
 
     static constexpr uint8_t kMaxCompId = MAV_COMPONENT_ENUM_END - 1;
 };

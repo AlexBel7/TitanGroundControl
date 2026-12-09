@@ -59,11 +59,11 @@
         },
         {
             "name": "relayMavlinkSysid1To2",
-            "shortDesc": "Relay all MAVLink messages from vehicle SYSID 1 to the link carrying vehicle SYSID 2.",
-            "longDesc": "Experimental. Enable only for ground testing first. MAVLink SETUP_SIGNING messages are excluded. This may increase traffic on the SYSID 2 radio link.",
+            "shortDesc": "Relay ATTITUDE and GLOBAL_POSITION_INT from SYSID 1 to the link carrying SYSID 2, at up to 5 Hz each.",
+            "longDesc": "Experimental. For plane_follow.lua ground testing. Only ATTITUDE and GLOBAL_POSITION_INT from SYSID 1 are relayed to the SYSID 2 link. Bursts are coalesced to the latest packet, with a maximum rate of 5 Hz per message type.",
             "type": "bool",
             "default": false,
-            "label": "Experimental: relay all MAVLink from SYSID 1 to SYSID 2",
+            "label": "Experimental: Plane Follow relay (SYSID 1 to 2)",
             "keywords": "mavlink relay sysid 1 2 follow"
         },
         {
