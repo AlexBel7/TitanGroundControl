@@ -48,6 +48,7 @@ Set it up under **Application Settings → Titan AI** (Claude API key required; 
 - **Aspect ratio** right under the video source, where Auto takes the stream's own.
 - **USB cameras** plugged in while the app runs join the source list, which a **Refresh** button also updates.
 - **USB cameras and capture cards on Android**, through the app's own driver, on devices where Android doesn't offer them to apps.
+- **Two configurable RTSP camera URLs**, switched from the Fly View toolbar beside the flight-mode indicator.
 - **Old-TV static** while there's no picture.
 
 ### 3D map
@@ -80,6 +81,7 @@ Set it up under **Application Settings → Titan AI** (Claude API key required; 
 ### Theming and defaults
 
 - **Orange accent theme** and Titan Dynamics branding.
+- **Bright-red Android app icon** with the existing QGC mark, to distinguish Titan Ground Control from other installed QGC apps.
 - **Defaults**: Google hybrid maps, the compass's extra heading indicators, the HUD over the video, a ready-made telemetry panel, camera controls hidden, guided altitude up to 10 km with no go-to distance limit, audio muted on first run, and the indoor theme on mobile.
 
 ---

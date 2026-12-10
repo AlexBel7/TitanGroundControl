@@ -246,6 +246,24 @@ DECLARE_SETTINGSFACT_NO_FUNC(VideoSettings, rtspUrl)
     return _rtspUrlFact;
 }
 
+DECLARE_SETTINGSFACT_NO_FUNC(VideoSettings, rtspUrl2)
+{
+    if (!_rtspUrl2Fact) {
+        _rtspUrl2Fact = _createSettingsFact(rtspUrl2Name);
+        connect(_rtspUrl2Fact, &Fact::valueChanged, this, &VideoSettings::_configChanged);
+    }
+    return _rtspUrl2Fact;
+}
+
+DECLARE_SETTINGSFACT_NO_FUNC(VideoSettings, rtspCamera)
+{
+    if (!_rtspCameraFact) {
+        _rtspCameraFact = _createSettingsFact(rtspCameraName);
+        connect(_rtspCameraFact, &Fact::valueChanged, this, &VideoSettings::_configChanged);
+    }
+    return _rtspCameraFact;
+}
+
 DECLARE_SETTINGSFACT_NO_FUNC(VideoSettings, tcpUrl)
 {
     if (!_tcpUrlFact) {
@@ -276,7 +294,7 @@ bool VideoSettings::streamConfigured(void)
     }
     //-- If RTSP, check for URL
     if(vSource == videoSourceRTSP) {
-        const QString url = rtspUrl()->rawValue().toString();
+        const QString url = (rtspCamera()->rawValue().toUInt() == 1 ? rtspUrl2() : rtspUrl())->rawValue().toString();
         qCDebug(VideoSettingsLog) << "Testing configuration for RTSP Stream:"
                                   << QGCNetworkHelper::redactedUrlForLogging(url);
         return !url.isEmpty();

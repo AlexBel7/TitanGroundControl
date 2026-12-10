@@ -30,6 +30,25 @@
             "keywords": "rtsp,video url,stream url"
         },
         {
+            "name": "rtspUrl2",
+            "shortDesc": "Network address for the second RTSP camera.",
+            "longDesc": "RTSP URL for the second camera. Use the camera button on the Fly View toolbar to switch between the two streams.",
+            "type": "string",
+            "default": "",
+            "label": "RTSP URL 2",
+            "keywords": "rtsp,second camera,video url,stream url"
+        },
+        {
+            "name": "rtspCamera",
+            "shortDesc": "Currently selected RTSP camera.",
+            "type": "uint32",
+            "enumStrings": "Camera 1,Camera 2",
+            "enumValues": "0,1",
+            "default": 0,
+            "label": "Active RTSP Camera",
+            "keywords": "rtsp,camera,switch"
+        },
+        {
             "name": "tcpUrl",
             "shortDesc": "Network address and port for TCP video stream (e.g. 192.168.143.200:3001).",
             "longDesc": "TCP url address and port to bind to for video stream. Example: 192.168.143.200:3001",

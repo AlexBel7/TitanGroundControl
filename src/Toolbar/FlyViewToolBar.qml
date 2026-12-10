@@ -18,6 +18,7 @@ Item {
     property bool   _healthAndArmingChecksSupported: _activeVehicle ? _activeVehicle.healthAndArmingCheckReport.supported : false
     property bool   _parametersReady: QGroundControl.multiVehicleManager.parameterReadyVehicleAvailable
     property var    _fltmodeNames:   (_activeVehicle && _activeVehicle.apmFirmware && _parametersReady) ? _buildFltmodeList() : []
+    readonly property var _videoSettings: QGroundControl.settingsManager.videoSettings
 
     // Titan: every indicator follows the flight modes, leaving the right end to the logo: GPS, battery and RC first,
     // then the rest as the app and the firmware list them. GPS is one of the app's indicators (it also shows a GNSS
@@ -253,6 +254,21 @@ Item {
                     objectName:         "toolbar_flightModeIndicator"
                     Layout.fillHeight:  true
                     visible:            _activeVehicle
+                }
+
+                QGCButton {
+                    id:                     rtspCameraToggle
+                    objectName:             "toolbar_rtspCameraToggle"
+                    Layout.alignment:       Qt.AlignVCenter
+                    visible:                _activeVehicle
+                                            && _videoSettings.videoSource.rawValue === _videoSettings.rtspVideoSource
+                                            && _videoSettings.rtspUrl.rawValue.toString().trim() !== ""
+                                            && _videoSettings.rtspUrl2.rawValue.toString().trim() !== ""
+                    text:                   qsTr("CAM %1").arg(_videoSettings.rtspCamera.rawValue === 1 ? "2" : "1")
+                    onClicked: {
+                        const camera = _videoSettings.rtspCamera
+                        camera.rawValue = camera.rawValue === 1 ? 0 : 1
+                    }
                 }
 
                 Repeater {
